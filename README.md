@@ -23,9 +23,9 @@ The registry daemon listens only on `127.0.0.1:5959` inside Docker on `bitcoin.l
 
 ## Production pin
 
-Image digest of upstream `ghcr.io/start9labs/startos-registry:v1.1.1`, `linux/arm64`:
+Image digest of upstream `ghcr.io/start9labs/startos-registry:v1.2.1`, `linux/arm64`:
 
-`ghcr.io/start9labs/startos-registry@sha256:5eb441583842b80792b81048eb2658da932b8452bd26a85b6d41bed883373768`
+`ghcr.io/start9labs/startos-registry@sha256:f5d9f6ac83e844148d3f0bf8f0e17135adf0dc19b4b6a221e4d267bb751c4458`
 
 Live files on `bitcoin.local`:
 
@@ -62,6 +62,29 @@ The existing remotely managed tunnel `spectreworks-btcpay` (`1915bd31-93b1-4eec-
 DNS: proxied CNAME `startos-registry.spectreworks.io` to `1915bd31-93b1-4eec-9eb1-246cc22cffe6.cfargotunnel.com`.
 
 Universal SSL on the free `spectreworks.io` zone covers `*.spectreworks.io`. This hostname is a single label under the zone, so the edge certificate matches it.
+
+### December 8, 2026 catalog transfer rollout
+
+Registry 1.2.1 moves package and dependency icons into the content-addressed
+`/icons/` store. The existing tunnel forwards these paths. StartOS 0.4.0.3 and
+later fetch and cache icons separately. Earlier clients still receive inline
+icons. The verified full catalog response for a modern client fell from
+9,038,338 to 109,673 bytes before HTTP compression.
+
+The upgrade ran first against an isolated copy of the registry database. The
+public checks then compared all 20 package versions, artifact commitments,
+signature bytes and 15 distinct icon files. Legacy catalog and icon responses
+were also verified. The existing upstream monitor already reads catalog JSON
+with content-addressed icon paths. Manual publishing requires a `start-cli`
+version that supports those paths.
+
+The previous data directory is `/srv/startos-registry/data-pre-v1.2.1`. The
+previous Compose file and activation record are in
+`/srv/startos-registry/upgrade-v1.2.1-2026-12-08`. For rollback, stop the upstream
+monitor and registry, retain the current migrated data, and restore the paired
+previous Compose file and data directory before starting the old registry and
+monitor. Reconcile any publication made after the upgrade before reverting the
+catalog. Keep the backup and health timers pointed at the normal live paths.
 
 ## Administrator
 
