@@ -156,6 +156,15 @@ def tracking_guard(version, meta, policy):
             asset_repository(url)
 
 
+def indexed_migration_range(meta):
+    if "canMigrateFrom" not in meta:
+        return meta.get("sourceVersion")
+    current = meta["canMigrateFrom"]
+    if "sourceVersion" in meta and meta["sourceVersion"] != current:
+        raise Hold("Index contains conflicting migration declarations")
+    return current
+
+
 def dependency_guard(catalog, selected, package_id, version, meta):
     """Validate affected dependency component, including reverse consumers.
 
@@ -166,7 +175,7 @@ def dependency_guard(catalog, selected, package_id, version, meta):
     proposed = dict(before)
     proposed[package_id] = meta
     versions = dict(selected, **{package_id: version})
-    if not matches(selected[package_id], meta.get("sourceVersion")):
+    if not matches(selected[package_id], indexed_migration_range(meta)):
         raise Hold("No declared migration path from " + selected[package_id])
     affected = {package_id}
     # First identify consumers whose provider is being replaced, recursively.
@@ -473,7 +482,7 @@ class Monitor:
             for dep, info in meta["dependencyMetadata"].items():
                 if any(manifest_deps[dep].get(f) != info.get(f) for f in ("optional", "versionRange")):
                     raise Hold("Asset dependency declaration differs from index")
-            if manifest.get("canMigrateFrom") != meta.get("sourceVersion"):
+            if manifest.get("canMigrateFrom") != indexed_migration_range(meta):
                 raise Hold("Asset migration declaration differs from index")
             files.append((path, artifact["urls"]))
         return files

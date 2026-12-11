@@ -274,3 +274,11 @@ monitor automatically published Canary `#blake:1.7.1:0` and Fulcrum
 `#blake:2.1.4:0`; their exact commitments are recorded in `state/catalog-lock.json`
 and the node's verified promotion audit. All recorded prior versions and the
 five category assignments remain present. Next scheduled scan: 15:38 MST.
+
+## Start Registry v1.7.0 migration metadata
+
+The monitor compares the artifact's `canMigrateFrom` with the index's
+`canMigrateFrom` or legacy `sourceVersion`. An index that supplies both fields
+must report the same range in each. Start Registry v1.7.0 renamed the index
+field, which had blocked Mempool `#mpg:3.4:13` even though the upstream index
+and artifact both declared `*`.

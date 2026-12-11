@@ -122,6 +122,25 @@ class TrustTests(unittest.TestCase):
     def test_baseline_passes(self):
         self.guard()
 
+    def test_artifact_migration_matches_modern_and_legacy_indexes(self):
+        self.meta["dependencyMetadata"] = {}
+        manifest = dict(self.meta, id="app", version="#x:1:0", canMigrateFrom="*")
+        commitment = self.meta["s9pks"][0][1]["commitment"]
+        monitor = m.Monitor({"cli": "unused"}, None)
+        with patch.object(monitor, "asset_release", return_value=({}, {})), \
+                patch.object(monitor, "inspect_download", return_value=(Path("asset"), manifest, commitment)):
+            for fields in ({"sourceVersion": "*"}, {"canMigrateFrom": "*"},
+                           {"sourceVersion": "*", "canMigrateFrom": "*"}):
+                with self.subTest(fields=fields), tempfile.TemporaryDirectory() as tmp:
+                    monitor.verify_downloads("app", "#x:1:0", dict(self.meta, **fields), tmp)
+            for fields, error in (
+                ({"canMigrateFrom": "<#x:1:0"}, "differs from index"),
+                ({"canMigrateFrom": "*", "sourceVersion": "<#x:1:0"}, "conflicting migration"),
+            ):
+                with self.subTest(fields=fields), tempfile.TemporaryDirectory() as tmp:
+                    with self.assertRaisesRegex(m.Hold, error):
+                        monitor.verify_downloads("app", "#x:1:0", dict(self.meta, **fields), tmp)
+
     def test_signer_change_holds(self):
         self.meta["s9pks"][0][1]["signatures"] = {"new-key": "signature"}
         with self.assertRaisesRegex(m.Hold, "signing key"):
